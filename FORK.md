@@ -12,3 +12,7 @@ A fork of [henrygd/beszel](https://github.com/henrygd/beszel) with these additio
 
 `main` is merged with upstream daily by
 [.github/workflows/sync-upstream.yml](.github/workflows/sync-upstream.yml).
+
+The hub image `ghcr.io/asion001/beszel:latest` is built by
+[.github/workflows/fork-hub-image.yml](.github/workflows/fork-hub-image.yml) on
+every push to `main` and after every sync that merged upstream commits.

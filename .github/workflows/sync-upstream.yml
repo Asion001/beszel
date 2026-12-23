@@ -27,6 +27,8 @@ jobs:
   sync:
     if: github.repository_owner == 'Asion001'
     runs-on: ubuntu-latest
+    outputs:
+      merged: ${{ steps.merge.outputs.merged }}
     steps:
       - name: Checkout main
         uses: actions/checkout@v7
@@ -36,6 +38,7 @@ jobs:
           token: ${{ secrets.SYNC_TOKEN || github.token }}
 
       - name: Merge upstream main
+        id: merge
         run: |
           set -euo pipefail
           git config user.name "github-actions[bot]"
@@ -56,8 +59,18 @@ jobs:
           fi
 
           git push origin HEAD:main
+          echo "merged=true" >> "$GITHUB_OUTPUT"
           {
             echo "### Merged $behind upstream commit(s)"
             echo
-            git log --oneline --no-merges HEAD^1..upstream/main | head -50 | sed 's/^/- /'
+            git log --oneline --no-merges HEAD^1..upstream/main | sed -n '1,50s/^/- /p' || true
           } >> "$GITHUB_STEP_SUMMARY"
+
+  # Rebuild the hub image so watchtower on the server picks up upstream changes.
+  image:
+    needs: sync
+    if: needs.sync.outputs.merged == 'true'
+    permissions:
+      contents: read
+      packages: write
+    uses: ./.github/workflows/fork-hub-image.yml
