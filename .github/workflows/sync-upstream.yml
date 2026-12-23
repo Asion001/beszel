@@ -1,0 +1,76 @@
+# Keeps this fork's main branch up to date with henrygd/beszel.
+#
+# Runs daily and on demand (Actions > Sync with upstream > Run workflow).
+# Upstream commits are merged into main, so fork-only changes are kept.
+# If the merge conflicts, the run fails (GitHub emails you) and main is left
+# untouched; resolve it by hand with:
+#   git fetch https://github.com/henrygd/beszel.git main && git merge FETCH_HEAD
+#
+# GITHUB_TOKEN may not push commits that change files in .github/workflows.
+# When upstream changes its workflows, add a SYNC_TOKEN repository secret: a
+# fine-grained token for this repository with "Contents" and "Workflows" write.
+name: Sync with upstream
+
+on:
+  schedule:
+    - cron: "23 4 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: sync-upstream
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    if: github.repository_owner == 'Asion001'
+    runs-on: ubuntu-latest
+    outputs:
+      merged: ${{ steps.merge.outputs.merged }}
+    steps:
+      - name: Checkout main
+        uses: actions/checkout@v7
+        with:
+          ref: main
+          fetch-depth: 0
+          token: ${{ secrets.SYNC_TOKEN || github.token }}
+
+      - name: Merge upstream main
+        id: merge
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git remote add upstream https://github.com/henrygd/beszel.git
+          git fetch --no-tags upstream main
+
+          if git merge-base --is-ancestor upstream/main HEAD; then
+            echo "Already up to date with upstream."
+            exit 0
+          fi
+
+          behind=$(git rev-list --count HEAD..upstream/main)
+          if ! git merge --no-edit upstream/main; then
+            git merge --abort
+            echo "::error::Merging $behind upstream commit(s) conflicts with fork changes. Merge by hand."
+            exit 1
+          fi
+
+          git push origin HEAD:main
+          echo "merged=true" >> "$GITHUB_OUTPUT"
+          {
+            echo "### Merged $behind upstream commit(s)"
+            echo
+            git log --oneline --no-merges HEAD^1..upstream/main | sed -n '1,50s/^/- /p' || true
+          } >> "$GITHUB_STEP_SUMMARY"
+
+  # Rebuild the hub image so watchtower on the server picks up upstream changes.
+  image:
+    needs: sync
+    if: needs.sync.outputs.merged == 'true'
+    permissions:
+      contents: read
+      packages: write
+    uses: ./.github/workflows/fork-hub-image.yml

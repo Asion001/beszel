@@ -59,6 +59,13 @@ func (am *AlertManager) HandleContainerAlerts(systemRecord *core.Record, data *s
 	if enabled, _ := utils.GetEnv("CONTAINER_DETAILS"); enabled == "false" {
 		fetchLogs = nil
 	}
+	return errors.Join(
+		am.handleContainerHealthAlerts(systemRecord, data, fetchLogs),
+		am.HandleContainerStateAlerts(systemRecord, data.Containers, fetchLogs),
+	)
+}
+
+func (am *AlertManager) handleContainerHealthAlerts(systemRecord *core.Record, data *system.CombinedData, fetchLogs FetchContainerLogsFunc) error {
 	alerts := am.alertsCache.GetAlertsByName(systemRecord.Id, containerAlertName)
 	if len(alerts) == 0 {
 		return nil

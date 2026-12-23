@@ -159,6 +159,16 @@ export const alertInfo: Record<string, AlertInfo> = {
     singleDesc: () => `${t`Container`} ${t`Unhealthy`}`,
 
   },
+  ContainerState: {
+    name: () => t`Container State`,
+    unit: "",
+    icon: ContainerIcon,
+    desc: () => t`Triggers when a running container stops, exits, keeps restarting or is paused`,
+    note: () =>
+      t`Containers already stopped when the alert is created are ignored until they run again. Notifications may include recent container log excerpts.`,
+    triggeredDesc: () => t`One or more containers are not running`,
+    singleDesc: () => `${t`Container`} ${t`Stopped`}`,
+  },
   PackageUpdates: {
     name: () => t`Package Updates`,
     unit: "",
