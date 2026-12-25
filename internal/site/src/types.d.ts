@@ -353,7 +353,7 @@ interface ContainerStats {
 	nr?: number
 	/** bandwidth bytes [sent, recv] */
 	b?: [number, number]
-	/** disk io bytes [read, write] (proxmox guests) */
+	/** disk bytes per second [read, write] */
 	d?: [number, number]
 }
 
@@ -463,6 +463,9 @@ export interface ContainerRecord extends RecordModel {
 	cpu: number
 	memory: number
 	net: number
+	diskIo?: boolean
+	diskRead?: number
+	diskWrite?: number
 	health: number
 	status: string
 	updated: number
@@ -485,6 +488,8 @@ export interface ChartTimeData {
 export interface UserSettings {
 	/** may be missing in settings stored by older versions -- use getUserChartTime() */
 	chartTime?: ChartTimes
+	/** last value picked for charts longer than 1h -- missing means "avg" */
+	chartValue?: "avg" | "max"
 	emails?: string[]
 	webhooks?: string[]
 	unitTemp?: Unit
@@ -526,6 +531,8 @@ export interface UserSettings {
 	smartCols?: Record<string, boolean>
 	smartSortMode?: Array<{ id: string; desc: boolean }>
 	smartSortModeSystem?: Array<{ id: string; desc: boolean }>
+	/** whether the all-systems S.M.A.R.T. table is grouped by system */
+	smartGroupBySystem?: boolean
 	zfsCols?: Record<string, boolean>
 	zfsSortMode?: Array<{ id: string; desc: boolean }>
 	packageUpdateCols?: Record<string, boolean>
